@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Environment & Secrets
+.env
+.env*.local
+backend/.env
+
+# Local JSON user database (auto-created on startup / npm run init-db)
+backend/data/
+
+# Expo / Metro
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+.metro-health-check*
+
+# Native / Build artifacts
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.tsbuildinfo
+/mobile/ios
+/mobile/android
+
+# Logs & OS
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.DS_Store
+*.pem

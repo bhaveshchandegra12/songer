@@ -7,6 +7,12 @@ const USER_KEY = 'songer_auth_user';
 const SERVER_URL_KEY = 'songer_server_url';
 
 export function getDefaultServerUrl(): string {
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    const { hostname, origin } = window.location;
+    if (hostname !== 'localhost' && hostname !== '127.0.0.1') {
+      return origin;
+    }
+  }
   if (Platform.OS === 'android') {
     return 'http://10.0.2.2:4000';
   }

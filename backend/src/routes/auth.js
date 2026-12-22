@@ -19,6 +19,14 @@ function isValidMobile(mobile) {
   return digits.length >= 10 && digits.length <= 15;
 }
 
+function getJwtSecret() {
+  const secret = (process.env.JWT_SECRET || '').trim();
+  if (!secret) {
+    throw new Error('Server misconfigured: JWT_SECRET environment variable is missing');
+  }
+  return secret;
+}
+
 function signToken(user) {
   return jwt.sign(
     {
@@ -27,17 +35,18 @@ function signToken(user) {
       mobile: user.mobile,
       name: user.name,
     },
-    process.env.JWT_SECRET,
+    getJwtSecret(),
     { expiresIn: '30d' }
   );
 }
 
 router.post('/register', async (req, res) => {
   try {
-    const name = String(req.body.name || '').trim() || 'Music Lover';
-    const mobile = normalizeMobile(req.body.mobile);
-    const email = String(req.body.email || '').trim().toLowerCase();
-    const password = String(req.body.password || '');
+    const body = req.body || {};
+    const name = String(body.name || '').trim() || 'Music Lover';
+    const mobile = normalizeMobile(body.mobile);
+    const email = String(body.email || '').trim().toLowerCase();
+    const password = String(body.password || '');
 
     if (!isValidMobile(mobile)) {
       return res.status(400).json({ error: 'Valid mobile number (10-15 digits) is required' });
@@ -48,6 +57,9 @@ router.post('/register', async (req, res) => {
     if (password.length < 6) {
       return res.status(400).json({ error: 'Password must be at least 6 characters' });
     }
+
+    // Fail before writing user if JWT_SECRET is missing
+    getJwtSecret();
 
     const passwordHash = await bcrypt.hash(password, 10);
 
@@ -86,19 +98,22 @@ router.post('/register', async (req, res) => {
     return res.status(201).json({ token, user: outcome.user });
   } catch (err) {
     console.error('Register error:', err);
-    return res.status(500).json({ error: 'Registration failed' });
+    return res.status(500).json({ error: err.message || 'Registration failed' });
   }
 });
 
 router.post('/login', async (req, res) => {
   try {
-    const rawIdentifier = req.body.identifier || req.body.email || req.body.mobile || '';
+    const body = req.body || {};
+    const rawIdentifier = body.identifier || body.email || body.mobile || '';
     const identifier = String(rawIdentifier).trim();
-    const password = String(req.body.password || '');
+    const password = String(body.password || '');
 
     if (!identifier || !password) {
       return res.status(400).json({ error: 'Mobile/Email and password are required' });
     }
+
+    getJwtSecret();
 
     const isEmail = identifier.includes('@');
     const lookupValue = isEmail ? identifier.toLowerCase() : normalizeMobile(identifier);
@@ -128,7 +143,7 @@ router.post('/login', async (req, res) => {
     return res.json({ token, user });
   } catch (err) {
     console.error('Login error:', err);
-    return res.status(500).json({ error: 'Login failed' });
+    return res.status(500).json({ error: err.message || 'Login failed' });
   }
 });
 

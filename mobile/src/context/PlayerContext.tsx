@@ -54,7 +54,10 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const [downloadingIds, setDownloadingIds] = useState<Record<string, boolean>>({});
   const [isFullPlayerOpen, setFullPlayerOpen] = useState(false);
 
-  const mp3Player = useAudioPlayer(null, { updateInterval: 500 });
+  const mp3Player = useAudioPlayer(null, {
+    updateInterval: 500,
+    keepAudioSessionActive: true,
+  });
   const mp3Status = useAudioPlayerStatus(mp3Player);
   const handledFinishRef = useRef(false);
 
@@ -68,6 +71,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     setAudioModeAsync({
       playsInSilentMode: true,
       shouldPlayInBackground: true,
+      interruptionMode: 'doNotMix',
     }).catch(() => {});
   }, [refreshDownloads]);
 
@@ -82,11 +86,28 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         const uri = track.localUri || downloaded?.localUri || track.audioUrl;
         if (uri) {
           mp3Player.replace({ uri });
+          try {
+            mp3Player.setActiveForLockScreen(
+              true,
+              {
+                title: track.title,
+                artist: track.artist,
+                artworkUrl: track.thumbnailUrl || undefined,
+              },
+              {
+                showSeekForward: true,
+                showSeekBackward: true,
+              }
+            );
+          } catch {
+            // Lock screen controls may be unavailable on some web browsers
+          }
           mp3Player.play();
         }
       } else {
         try {
           mp3Player.pause();
+          mp3Player.clearLockScreenControls();
         } catch {
           // Ignore if no source loaded
         }

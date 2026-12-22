@@ -18,6 +18,14 @@
       },
       "predictiveBackGestureEnabled": false
     },
+    "plugins": [
+      [
+        "expo-audio",
+        {
+          "enableBackgroundPlayback": true
+        }
+      ]
+    ],
     "web": {
       "favicon": "./assets/favicon.png",
       "name": "Songer",

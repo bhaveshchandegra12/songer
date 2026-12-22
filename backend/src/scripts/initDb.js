@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { DB_FILE, updateDb } = require('../config/db');
+const { DB_FILE, IS_READONLY_RUNTIME, updateDb } = require('../config/db');
 
 const LEGACY_SAMPLE_FILENAMES = [
   'sunset-lofi-chords.mp3',
@@ -9,18 +9,29 @@ const LEGACY_SAMPLE_FILENAMES = [
 ];
 
 async function ensureSeededData() {
-  const mediaDir = path.resolve(__dirname, '../../media');
-  fs.mkdirSync(mediaDir, { recursive: true });
+  // Skip filesystem mutations on read-only serverless runtimes (e.g. Vercel /var/task)
+  if (!IS_READONLY_RUNTIME) {
+    const mediaDir = path.resolve(__dirname, '../../media');
+    try {
+      fs.mkdirSync(mediaDir, { recursive: true });
+    } catch (err) {
+      if (err?.code !== 'EROFS' && err?.code !== 'EACCES') {
+        throw err;
+      }
+    }
 
-  // Remove previously seeded synthetic sample MP3 files (keeps any user-added MP3s intact)
-  for (const filename of LEGACY_SAMPLE_FILENAMES) {
-    const mp3Path = path.join(mediaDir, filename);
-    if (fs.existsSync(mp3Path)) {
-      try {
-        fs.unlinkSync(mp3Path);
-        console.log(`Removed sample MP3: ${filename}`);
-      } catch (err) {
-        console.error(`Failed to remove sample MP3 ${filename}:`, err.message || err);
+    // Remove previously seeded synthetic sample MP3 files (keeps any user-added MP3s intact)
+    for (const filename of LEGACY_SAMPLE_FILENAMES) {
+      const mp3Path = path.join(mediaDir, filename);
+      if (fs.existsSync(mp3Path)) {
+        try {
+          fs.unlinkSync(mp3Path);
+          console.log(`Removed sample MP3: ${filename}`);
+        } catch (err) {
+          if (err?.code !== 'EROFS' && err?.code !== 'EACCES') {
+            console.error(`Failed to remove sample MP3 ${filename}:`, err.message || err);
+          }
+        }
       }
     }
   }

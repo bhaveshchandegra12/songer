@@ -96,7 +96,7 @@ export function TrackRow({
           <Ionicons name="add-circle-outline" size={19} color={COLORS.primary} />
         </TouchableOpacity>
 
-        {onDownload && (
+        {onDownload && track.sourceType === 'mp3' && (
           <TouchableOpacity
             style={styles.iconBtn}
             onPress={onDownload}
@@ -109,13 +109,7 @@ export function TrackRow({
               <Ionicons
                 name={isDownloaded ? 'checkmark-circle' : 'download-outline'}
                 size={19}
-                color={
-                  isDownloaded
-                    ? COLORS.primary
-                    : track.sourceType === 'mp3'
-                    ? COLORS.text
-                    : COLORS.textMuted
-                }
+                color={isDownloaded ? COLORS.primary : COLORS.text}
               />
             )}
           </TouchableOpacity>

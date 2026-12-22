@@ -32,6 +32,10 @@ export function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [apiConfigured, setApiConfigured] = useState(true);
   const [youtubeTracks, setYoutubeTracks] = useState<Track[]>([]);
+  const [latestTracks, setLatestTracks] = useState<Track[]>([]);
+  const [suggestedTracks, setSuggestedTracks] = useState<Track[]>([]);
+  const [suggestionReason, setSuggestionReason] = useState('');
+  const [playlistTracks, setPlaylistTracks] = useState<Track[]>([]);
   const [mp3Tracks, setMp3Tracks] = useState<Track[]>([]);
   const [pickerTrack, setPickerTrack] = useState<Track | null>(null);
 
@@ -40,6 +44,10 @@ export function HomeScreen() {
       const res = await api.getTrending();
       setApiConfigured(res.apiConfigured);
       setYoutubeTracks(res.youtubeTracks || []);
+      setLatestTracks(res.latestTracks || []);
+      setSuggestedTracks(res.suggestedTracks || []);
+      setSuggestionReason(res.suggestionReason || '');
+      setPlaylistTracks(res.playlistTracks || []);
       setMp3Tracks(res.mp3Tracks || []);
     } catch (err: any) {
       showNotice('Connection Error', err.message || 'Could not reach backend');
@@ -94,40 +102,86 @@ export function HomeScreen() {
         </View>
       )}
 
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Offline MP3 Library (Ad-Free)</Text>
-        {mp3Tracks.length > 0 && (
-          <TouchableOpacity
-            onPress={() => playTrack(mp3Tracks[0], mp3Tracks.slice(1))}
-          >
-            <Text style={styles.playAll}>Play All</Text>
-          </TouchableOpacity>
-        )}
-      </View>
+      {suggestedTracks.length > 0 && (
+        <>
+          <View style={styles.sectionHeader}>
+            <View style={{ flex: 1, marginRight: 10 }}>
+              <Text style={styles.sectionTitle}>Suggested For You</Text>
+              {Boolean(suggestionReason) && (
+                <Text style={styles.sectionSub} numberOfLines={1}>
+                  {suggestionReason}
+                </Text>
+              )}
+            </View>
+            <TouchableOpacity
+              onPress={() => playTrack(suggestedTracks[0], suggestedTracks.slice(1))}
+            >
+              <Text style={styles.playAll}>Play All</Text>
+            </TouchableOpacity>
+          </View>
 
-      {mp3Tracks.map((track, idx) => (
-        <TrackRow
-          key={track.trackId}
-          track={track}
-          isActive={currentTrack?.trackId === track.trackId}
-          isDownloaded={isDownloaded(track.trackId)}
-          isDownloading={Boolean(downloadingIds[track.trackId])}
-          onPlay={() => playTrack(track, mp3Tracks.slice(idx + 1))}
-          onPlayNext={() => {
-            playNextInQueue(track);
-            showNotice('Up Next', `"${track.title}" will play next.`);
-          }}
-          onAddToQueue={() => {
-            addToQueue(track);
-            showNotice('Queued', `Added "${track.title}" to Up Next.`);
-          }}
-          onAddToPlaylist={() => setPickerTrack(track)}
-          onDownload={() => handleDownload(track)}
-        />
-      ))}
+          {suggestedTracks.map((track, idx) => (
+            <TrackRow
+              key={`sug-${track.sourceType}-${track.trackId}`}
+              track={track}
+              isActive={currentTrack?.trackId === track.trackId}
+              isDownloaded={isDownloaded(track.trackId)}
+              isDownloading={Boolean(downloadingIds[track.trackId])}
+              onPlay={() => playTrack(track, suggestedTracks.slice(idx + 1))}
+              onPlayNext={() => {
+                playNextInQueue(track);
+                showNotice('Up Next', `"${track.title}" will play next.`);
+              }}
+              onAddToQueue={() => {
+                addToQueue(track);
+                showNotice('Queued', `Added "${track.title}" to Up Next.`);
+              }}
+              onAddToPlaylist={() => setPickerTrack(track)}
+              onDownload={() => handleDownload(track)}
+            />
+          ))}
+        </>
+      )}
 
-      <View style={[styles.sectionHeader, { marginTop: 18 }]}>
-        <Text style={styles.sectionTitle}>YouTube Music</Text>
+      {latestTracks.length > 0 && (
+        <>
+          <View style={[styles.sectionHeader, suggestedTracks.length > 0 && { marginTop: 18 }]}>
+            <Text style={styles.sectionTitle}>Latest on YouTube</Text>
+            <TouchableOpacity
+              onPress={() => playTrack(latestTracks[0], latestTracks.slice(1))}
+            >
+              <Text style={styles.playAll}>Play All</Text>
+            </TouchableOpacity>
+          </View>
+
+          {latestTracks.map((track, idx) => (
+            <TrackRow
+              key={`latest-${track.trackId}`}
+              track={track}
+              isActive={currentTrack?.trackId === track.trackId}
+              onPlay={() => playTrack(track, latestTracks.slice(idx + 1))}
+              onPlayNext={() => {
+                playNextInQueue(track);
+                showNotice('Up Next', `"${track.title}" will play next.`);
+              }}
+              onAddToQueue={() => {
+                addToQueue(track);
+                showNotice('Queued', `Added "${track.title}" to Up Next.`);
+              }}
+              onAddToPlaylist={() => setPickerTrack(track)}
+              onDownload={() => handleDownload(track)}
+            />
+          ))}
+        </>
+      )}
+
+      <View
+        style={[
+          styles.sectionHeader,
+          (suggestedTracks.length > 0 || latestTracks.length > 0) && { marginTop: 18 },
+        ]}
+      >
+        <Text style={styles.sectionTitle}>Trending YouTube Music</Text>
         {youtubeTracks.length > 0 && (
           <TouchableOpacity
             onPress={() => playTrack(youtubeTracks[0], youtubeTracks.slice(1))}
@@ -139,7 +193,7 @@ export function HomeScreen() {
 
       {youtubeTracks.map((track, idx) => (
         <TrackRow
-          key={track.trackId}
+          key={`yt-${track.trackId}`}
           track={track}
           isActive={currentTrack?.trackId === track.trackId}
           onPlay={() => playTrack(track, youtubeTracks.slice(idx + 1))}
@@ -155,6 +209,74 @@ export function HomeScreen() {
           onDownload={() => handleDownload(track)}
         />
       ))}
+
+      {playlistTracks.length > 0 && (
+        <>
+          <View style={[styles.sectionHeader, { marginTop: 18 }]}>
+            <Text style={styles.sectionTitle}>From Your Playlists</Text>
+            <TouchableOpacity
+              onPress={() => playTrack(playlistTracks[0], playlistTracks.slice(1))}
+            >
+              <Text style={styles.playAll}>Play All</Text>
+            </TouchableOpacity>
+          </View>
+
+          {playlistTracks.map((track, idx) => (
+            <TrackRow
+              key={`pl-${track.sourceType}-${track.trackId}`}
+              track={track}
+              isActive={currentTrack?.trackId === track.trackId}
+              isDownloaded={isDownloaded(track.trackId)}
+              isDownloading={Boolean(downloadingIds[track.trackId])}
+              onPlay={() => playTrack(track, playlistTracks.slice(idx + 1))}
+              onPlayNext={() => {
+                playNextInQueue(track);
+                showNotice('Up Next', `"${track.title}" will play next.`);
+              }}
+              onAddToQueue={() => {
+                addToQueue(track);
+                showNotice('Queued', `Added "${track.title}" to Up Next.`);
+              }}
+              onAddToPlaylist={() => setPickerTrack(track)}
+              onDownload={() => handleDownload(track)}
+            />
+          ))}
+        </>
+      )}
+
+      {mp3Tracks.length > 0 && (
+        <>
+          <View style={[styles.sectionHeader, { marginTop: 18 }]}>
+            <Text style={styles.sectionTitle}>Offline MP3 Library (Ad-Free)</Text>
+            <TouchableOpacity
+              onPress={() => playTrack(mp3Tracks[0], mp3Tracks.slice(1))}
+            >
+              <Text style={styles.playAll}>Play All</Text>
+            </TouchableOpacity>
+          </View>
+
+          {mp3Tracks.map((track, idx) => (
+            <TrackRow
+              key={track.trackId}
+              track={track}
+              isActive={currentTrack?.trackId === track.trackId}
+              isDownloaded={isDownloaded(track.trackId)}
+              isDownloading={Boolean(downloadingIds[track.trackId])}
+              onPlay={() => playTrack(track, mp3Tracks.slice(idx + 1))}
+              onPlayNext={() => {
+                playNextInQueue(track);
+                showNotice('Up Next', `"${track.title}" will play next.`);
+              }}
+              onAddToQueue={() => {
+                addToQueue(track);
+                showNotice('Queued', `Added "${track.title}" to Up Next.`);
+              }}
+              onAddToPlaylist={() => setPickerTrack(track)}
+              onDownload={() => handleDownload(track)}
+            />
+          ))}
+        </>
+      )}
 
       <PlaylistPickerModal
         track={pickerTrack}
@@ -205,6 +327,11 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     fontSize: 18,
     fontWeight: '700',
+  },
+  sectionSub: {
+    color: COLORS.textMuted,
+    fontSize: 12,
+    marginTop: 2,
   },
   playAll: {
     color: COLORS.primary,

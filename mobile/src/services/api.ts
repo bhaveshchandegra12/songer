@@ -111,6 +111,10 @@ export const api = {
       apiConfigured: boolean;
       youtubeError?: string;
       youtubeTracks: Track[];
+      latestTracks?: Track[];
+      suggestedTracks?: Track[];
+      suggestionReason?: string;
+      playlistTracks?: Track[];
       mp3Tracks: Track[];
     }>('/api/songs/trending');
   },
@@ -121,6 +125,13 @@ export const api = {
       message?: string;
       tracks: Track[];
     }>(`/api/songs/search?q=${encodeURIComponent(query)}`);
+  },
+
+  getSearchSuggestions(query = '') {
+    return request<{
+      suggestions: string[];
+      source?: string;
+    }>(`/api/songs/suggestions?q=${encodeURIComponent(query)}`);
   },
 
   getPlaylists() {

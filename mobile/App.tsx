@@ -13,6 +13,7 @@ import {
   SafeAreaProvider,
   SafeAreaView,
 } from 'react-native-safe-area-context';
+import { NoticeHost } from './src/components/NoticeHost';
 import { PlayerOverlay } from './src/components/PlayerOverlay';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { PlayerProvider } from './src/context/PlayerContext';
@@ -110,6 +111,7 @@ export default function App() {
       <AuthProvider>
         <StatusBar style="light" />
         <MainShell />
+        <NoticeHost />
       </AuthProvider>
     </SafeAreaProvider>
   );
@@ -125,6 +127,7 @@ const styles = StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: COLORS.bg,
+    overflow: 'hidden',
   },
   header: {
     flexDirection: 'row',

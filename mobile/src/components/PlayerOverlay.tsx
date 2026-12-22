@@ -1,14 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
+  BackHandler,
   FlatList,
   Image,
-  Modal,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePlayer } from '../context/PlayerContext';
 import { COLORS } from '../theme/colors';
 import { showNotice } from '../utils/notify';
@@ -23,6 +24,7 @@ function formatTime(sec: number): string {
 }
 
 export function PlayerOverlay() {
+  const insets = useSafeAreaInsets();
   const {
     currentTrack,
     queue,
@@ -45,6 +47,15 @@ export function PlayerOverlay() {
     isDownloaded,
   } = usePlayer();
 
+  useEffect(() => {
+    if (!isFullPlayerOpen) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setFullPlayerOpen(false);
+      return true;
+    });
+    return () => sub.remove();
+  }, [isFullPlayerOpen, setFullPlayerOpen]);
+
   if (!currentTrack) {
     return null;
   }
@@ -64,18 +75,6 @@ export function PlayerOverlay() {
 
   return (
     <>
-      {/* Keep YouTube player mounted when minimized so music keeps playing */}
-      {isYouTube && !isFullPlayerOpen && (
-        <View style={styles.hiddenPlayer} pointerEvents="none">
-          <YouTubeEmbed
-            height={180}
-            playing={isPlaying}
-            videoId={currentTrack.trackId}
-            onChangeState={onYouTubeStateChange}
-          />
-        </View>
-      )}
-
       {/* Persistent Mini Player */}
       <TouchableOpacity
         style={styles.miniPlayer}
@@ -120,13 +119,20 @@ export function PlayerOverlay() {
         </TouchableOpacity>
       </TouchableOpacity>
 
-      {/* Full Player + Up Next Queue Modal */}
-      <Modal
-        visible={isFullPlayerOpen}
-        animationType="slide"
-        onRequestClose={() => setFullPlayerOpen(false)}
+      {/* Full Player + Up Next Queue Overlay (kept mounted so playback never restarts) */}
+      <View
+        style={[
+          styles.fullContainer,
+          {
+            paddingTop: Math.max(insets.top, 16),
+            paddingBottom: Math.max(insets.bottom, 20),
+          },
+          !isFullPlayerOpen && styles.fullContainerHidden,
+        ]}
+        pointerEvents={isFullPlayerOpen ? 'auto' : 'none'}
+        accessibilityElementsHidden={!isFullPlayerOpen}
+        importantForAccessibility={isFullPlayerOpen ? 'yes' : 'no-hide-descendants'}
       >
-        <View style={styles.fullContainer}>
           <View style={styles.fullHeader}>
             <TouchableOpacity onPress={() => setFullPlayerOpen(false)}>
               <Ionicons name="chevron-down" size={28} color={COLORS.text} />
@@ -134,19 +140,17 @@ export function PlayerOverlay() {
             <Text style={styles.fullHeaderLabel}>
               {isYouTube ? 'YOUTUBE PLAYER' : 'MP3 PLAYER'}
             </Text>
-            <TouchableOpacity onPress={handleDownloadPress}>
-              <Ionicons
-                name={isDownloaded(currentTrack.trackId) ? 'checkmark-circle' : 'download-outline'}
-                size={24}
-                color={
-                  isDownloaded(currentTrack.trackId)
-                    ? COLORS.primary
-                    : currentTrack.sourceType === 'mp3'
-                    ? COLORS.text
-                    : COLORS.textMuted
-                }
-              />
-            </TouchableOpacity>
+            {!isYouTube ? (
+              <TouchableOpacity onPress={handleDownloadPress}>
+                <Ionicons
+                  name={isDownloaded(currentTrack.trackId) ? 'checkmark-circle' : 'download-outline'}
+                  size={24}
+                  color={isDownloaded(currentTrack.trackId) ? COLORS.primary : COLORS.text}
+                />
+              </TouchableOpacity>
+            ) : (
+              <View style={{ width: 24 }} />
+            )}
           </View>
 
           <View style={styles.mediaBox}>
@@ -294,19 +298,11 @@ export function PlayerOverlay() {
             )}
           />
         </View>
-      </Modal>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  hiddenPlayer: {
-    position: 'absolute',
-    width: 1,
-    height: 1,
-    opacity: 0,
-    left: -9999,
-  },
   miniPlayer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -342,11 +338,23 @@ const styles = StyleSheet.create({
     padding: 8,
   },
   fullContainer: {
-    flex: 1,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 100,
+    elevation: 100,
     backgroundColor: COLORS.bg,
     paddingHorizontal: 20,
-    paddingTop: 48,
+    paddingTop: 16,
     paddingBottom: 20,
+  },
+  fullContainerHidden: {
+    opacity: 0,
+    zIndex: 0,
+    elevation: 0,
+    transform: [{ translateY: 9999 }],
   },
   fullHeader: {
     flexDirection: 'row',

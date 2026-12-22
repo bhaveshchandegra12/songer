@@ -11,6 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { InstallAppCard } from '../components/InstallAppCard';
 import { useAuth } from '../context/AuthContext';
 import { getServerUrl, setServerUrl } from '../services/api';
 import { COLORS } from '../theme/colors';
@@ -199,6 +200,8 @@ export function AuthScreen() {
             )}
           </TouchableOpacity>
         </View>
+
+        <InstallAppCard />
 
         <TouchableOpacity
           style={styles.serverToggle}

@@ -1,10 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   FlatList,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -12,10 +11,8 @@ import { PlaylistPickerModal } from '../components/PlaylistPickerModal';
 import { TrackRow } from '../components/TrackRow';
 import { useAuth } from '../context/AuthContext';
 import { usePlayer } from '../context/PlayerContext';
-import { getServerUrl, setServerUrl } from '../services/api';
 import { COLORS } from '../theme/colors';
 import { Track } from '../types/music';
-import { showNotice } from '../utils/notify';
 
 export function DownloadsScreen() {
   const { user, logout } = useAuth();
@@ -28,19 +25,7 @@ export function DownloadsScreen() {
     deleteDownload,
   } = usePlayer();
 
-  const [serverInput, setServerInput] = useState('');
   const [pickerTrack, setPickerTrack] = useState<Track | null>(null);
-
-  useEffect(() => {
-    getServerUrl().then(setServerInput);
-  }, []);
-
-  const handleSaveServer = async () => {
-    if (!serverInput.trim()) return;
-    const saved = await setServerUrl(serverInput);
-    setServerInput(saved);
-    showNotice('Updated', `Backend Server URL saved: ${saved}`);
-  };
 
   return (
     <View style={styles.container}>
@@ -54,23 +39,9 @@ export function DownloadsScreen() {
           <Text style={styles.userMeta}>{user?.email}</Text>
         </View>
         <TouchableOpacity style={styles.logoutBtn} onPress={logout}>
-          <Ionicons name="log-out-outline" size={20} color={COLORS.danger} />
+          <Ionicons name="log-out-outline" size={18} color={COLORS.danger} />
+          <Text style={styles.logoutText}>Logout</Text>
         </TouchableOpacity>
-      </View>
-
-      <View style={styles.serverBox}>
-        <Text style={styles.serverLabel}>Backend Server URL</Text>
-        <View style={styles.serverRow}>
-          <TextInput
-            style={styles.serverInput}
-            value={serverInput}
-            onChangeText={setServerInput}
-            autoCapitalize="none"
-          />
-          <TouchableOpacity style={styles.saveBtn} onPress={handleSaveServer}>
-            <Text style={styles.saveText}>Save</Text>
-          </TouchableOpacity>
-        </View>
       </View>
 
       <View style={styles.sectionHeader}>
@@ -151,44 +122,19 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   logoutBtn: {
-    padding: 8,
-  },
-  serverBox: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 14,
-    padding: 12,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  serverLabel: {
-    color: COLORS.textMuted,
-    fontSize: 11,
-    fontWeight: '600',
-    marginBottom: 6,
-  },
-  serverRow: {
     flexDirection: 'row',
-    gap: 8,
-  },
-  serverInput: {
-    flex: 1,
-    backgroundColor: COLORS.surfaceAlt,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    color: COLORS.text,
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(239, 68, 68, 0.14)',
+    borderColor: 'rgba(239, 68, 68, 0.45)',
     borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  saveBtn: {
-    backgroundColor: COLORS.primary,
     borderRadius: 10,
-    paddingHorizontal: 14,
-    justifyContent: 'center',
+    paddingHorizontal: 11,
+    paddingVertical: 8,
   },
-  saveText: {
-    color: '#062010',
+  logoutText: {
+    color: COLORS.danger,
+    fontSize: 12,
     fontWeight: '700',
   },
   sectionHeader: {

@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
+  Modal,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -13,6 +14,7 @@ import {
   SafeAreaProvider,
   SafeAreaView,
 } from 'react-native-safe-area-context';
+import { InstallAppCard } from './src/components/InstallAppCard';
 import { NoticeHost } from './src/components/NoticeHost';
 import { PlayerOverlay } from './src/components/PlayerOverlay';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
@@ -34,8 +36,9 @@ const TABS: { key: TabKey; label: string; icon: keyof typeof Ionicons.glyphMap }
 ];
 
 function MainShell() {
-  const { user, loading } = useAuth();
+  const { user, loading, logout } = useAuth();
   const [activeTab, setActiveTab] = useState<TabKey>('home');
+  const [profileOpen, setProfileOpen] = useState(false);
 
   if (loading) {
     return (
@@ -49,13 +52,77 @@ function MainShell() {
     return <AuthScreen />;
   }
 
+  const userInitial = (user.name || 'U').trim().charAt(0).toUpperCase();
+
   return (
     <PlayerProvider>
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Songer</Text>
-          <Text style={styles.headerSub}>Hi, {user.name}</Text>
+          <TouchableOpacity
+            style={styles.profilePill}
+            onPress={() => setProfileOpen(true)}
+            activeOpacity={0.85}
+          >
+            <View style={styles.profileAvatarSmall}>
+              <Text style={styles.profileAvatarSmallText}>{userInitial}</Text>
+            </View>
+            <Text style={styles.headerSub} numberOfLines={1}>
+              {user.name}
+            </Text>
+            <Ionicons name="chevron-down" size={14} color={COLORS.textMuted} />
+          </TouchableOpacity>
         </View>
+
+        <Modal
+          visible={profileOpen}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setProfileOpen(false)}
+        >
+          <TouchableOpacity
+            style={styles.profileBackdrop}
+            activeOpacity={1}
+            onPress={() => setProfileOpen(false)}
+          >
+            <TouchableOpacity
+              style={styles.profileSheet}
+              activeOpacity={1}
+              onPress={(e) => e.stopPropagation()}
+            >
+              <View style={styles.profileSheetHeader}>
+                <Text style={styles.profileSheetTitle}>Profile</Text>
+                <TouchableOpacity onPress={() => setProfileOpen(false)}>
+                  <Ionicons name="close" size={22} color={COLORS.text} />
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.profileInfoCard}>
+                <View style={styles.profileAvatarLg}>
+                  <Text style={styles.profileAvatarLgText}>{userInitial}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.profileName}>{user.name}</Text>
+                  <Text style={styles.profileMeta}>{user.mobile}</Text>
+                  <Text style={styles.profileMeta}>{user.email}</Text>
+                </View>
+              </View>
+
+              <InstallAppCard compact />
+
+              <TouchableOpacity
+                style={styles.profileLogoutBtn}
+                onPress={async () => {
+                  setProfileOpen(false);
+                  await logout();
+                }}
+              >
+                <Ionicons name="log-out-outline" size={20} color={COLORS.danger} />
+                <Text style={styles.profileLogoutText}>Logout</Text>
+              </TouchableOpacity>
+            </TouchableOpacity>
+          </TouchableOpacity>
+        </Modal>
 
         <View style={styles.body}>
           {activeTab === 'home' && <HomeScreen />}
@@ -144,8 +211,112 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   headerSub: {
-    color: COLORS.textMuted,
+    color: COLORS.text,
     fontSize: 13,
+    fontWeight: '600',
+    maxWidth: 120,
+  },
+  profilePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    paddingVertical: 5,
+    paddingLeft: 6,
+    paddingRight: 10,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  profileAvatarSmall: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  profileAvatarSmallText: {
+    color: '#062010',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  profileBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  profileSheet: {
+    width: '100%',
+    maxWidth: 380,
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  profileSheetHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  profileSheetTitle: {
+    color: COLORS.text,
+    fontSize: 18,
+    fontWeight: '800',
+  },
+  profileInfoCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    backgroundColor: COLORS.surfaceAlt,
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  profileAvatarLg: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  profileAvatarLgText: {
+    color: '#062010',
+    fontSize: 22,
+    fontWeight: '800',
+  },
+  profileName: {
+    color: COLORS.text,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  profileMeta: {
+    color: COLORS.textMuted,
+    fontSize: 12,
+    marginTop: 2,
+  },
+  profileLogoutBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(239, 68, 68, 0.14)',
+    borderRadius: 12,
+    paddingVertical: 13,
+    borderWidth: 1,
+    borderColor: 'rgba(239, 68, 68, 0.45)',
+  },
+  profileLogoutText: {
+    color: COLORS.danger,
+    fontSize: 15,
+    fontWeight: '700',
   },
   body: {
     flex: 1,

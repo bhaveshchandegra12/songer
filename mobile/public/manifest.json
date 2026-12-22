@@ -1,0 +1,11 @@
+{
+  "name": "Songer",
+  "short_name": "Songer",
+  "description": "YouTube Songs, Playlists, Up Next Queue & Offline MP3 Music App",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B0F19",
+  "theme_color": "#1DB954"
+}
